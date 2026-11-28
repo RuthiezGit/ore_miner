@@ -1,5 +1,7 @@
 import sys
 import pygame
+from timer import GameTimer
+from hud import LivesHUD
 
 # Initialize Pygame
 pygame.init()
@@ -7,6 +9,9 @@ pygame.init()
 # Screen dimensions & settings
 WIDTH, HEIGHT = 800, 600
 FPS = 60
+# Lives and timer settings
+START_LIVES = 3
+HEART_COLOR = (255,64,52)
 
 # Colors (R, G, B)
 BG_COLOR = (18, 18, 28)
@@ -66,7 +71,7 @@ def reset_game():
     ball_vel = [BALL_SPEED * 0.7, -BALL_SPEED]
     bricks = create_bricks()
     score = 0
-    lives = 3
+    lives = START_LIVES
     state = "PLAYING"  # PLAYING, GAME_OVER, WIN
     return paddle, ball_pos, ball_vel, bricks, score, lives, state
 
@@ -79,9 +84,11 @@ def draw_centered_text(text, font_obj, y_offset=0):
 
 def main():
     paddle, ball_pos, ball_vel, bricks, score, lives, state = reset_game()
+    timer = GameTimer()
+    hud = LivesHUD(font, START_LIVES, TEXT_COLOR, HEART_COLOR, x = WIDTH // 2 -70)
 
     while True:
-        clock.tick(FPS)
+        dt = clock.tick(FPS) / 1000
 
         # Event handling
         for event in pygame.event.get():
@@ -90,10 +97,12 @@ def main():
                 sys.exit()
             if event.type == pygame.KEYDOWN and event.key == pygame.K_r and state != "PLAYING":
                 paddle, ball_pos, ball_vel, bricks, score, lives, state = reset_game()
+                timer.reset()
 
         keys = pygame.key.get_pressed()
 
         if state == "PLAYING":
+            timer.update(dt)
             # Move paddle
             if keys[pygame.K_LEFT] or keys[pygame.K_a]:
                 paddle.x -= PADDLE_SPEED
@@ -163,8 +172,11 @@ def main():
         pygame.draw.circle(screen, BALL_COLOR, (int(ball_pos[0]), int(ball_pos[1])), BALL_RADIUS)
 
         # HUD
-        hud_text = font.render(f"Score: {score}    Lives: {lives}", True, TEXT_COLOR)
-        screen.blit(hud_text, (16, 16))
+        score_text = font.render(f"Score: {score}", True, TEXT_COLOR)
+        screen.blit(score_text, (16, 16))
+        hud.draw(screen, lives)
+        time_text = font.render(timer.formatted(), True, TEXT_COLOR)
+        screen.blit(time_text, (WIDTH - time_text.get_width() - 16, 16))
 
         if state == "GAME_OVER":
             draw_centered_text("GAME OVER", big_font, -30)
